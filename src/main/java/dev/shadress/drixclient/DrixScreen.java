@@ -29,6 +29,8 @@ public final class DrixScreen extends Screen {
         }
     }
 
+    public static boolean isEnabled(String name) { return STATES.getOrDefault(name, false); }
+
     private String[] currentModules() {
         for (String[] group : MODULES) if (group[0].equals(category)) {
             String[] result = new String[group.length - 1];
@@ -48,7 +50,8 @@ public final class DrixScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
+        // Keep the game world sharp: only dim it, do not invoke Minecraft's blur background.
+        context.fill(0, 0, this.width, this.height, 0x66000000);
 
         panelW = Math.min(760, this.width - 36);
         panelH = Math.min(410, this.height - 36);
@@ -103,13 +106,13 @@ public final class DrixScreen extends Screen {
             rounded(context, x, y, cardW, cardHeight(), 0xC832373F, 7);
             context.drawText(textRenderer, name, x + 15, y + 16, 0xFFE7EAF0, false);
 
-            int toggleW = 42, toggleH = 22;
+            int toggleW = 48, toggleH = 25;
             int toggleX = x + cardW - toggleW - 12;
             int toggleY = y + 10;
             rounded(context, toggleX, toggleY, toggleW, toggleH,
-                    enabled ? 0xFF438FE8 : 0xFF555D67, 11);
-            int knobX = enabled ? toggleX + 23 : toggleX + 3;
-            rounded(context, knobX, toggleY + 3, 16, 16, 0xFFF4F6F9, 8);
+                    enabled ? 0xFF8BC7FF : 0xFF777D86, 13);
+            int knobX = enabled ? toggleX + 25 : toggleX + 3;
+            rounded(context, knobX, toggleY + 3, 19, 19, enabled ? 0xFFFFFFFF : 0xFFE8EAF0, 10);
         }
 
         // Scrollbar.
