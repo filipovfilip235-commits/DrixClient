@@ -40,13 +40,13 @@ public final class DrixScreen extends Screen {
         return new String[0];
     }
 
-    private int contentTop() { return panelY + 86; }
+    private int contentTop() { return panelY + 70; }
     private int cardHeight() { return 43; }
     private int cardGap() { return 9; }
     private int rowHeight() { return cardHeight() + cardGap(); }
     private int columnsGap() { return 14; }
     private int cardWidth() { return (panelW - 48 - columnsGap()) / 2; }
-    private int visibleRows() { return Math.max(1, (panelH - 112) / rowHeight()); }
+    private int visibleRows() { return Math.max(1, (panelH - 142) / rowHeight()); }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -67,21 +67,8 @@ public final class DrixScreen extends Screen {
         context.drawText(textRenderer, "DRIX CLIENT", panelX + 40, panelY + 19, 0xFFF1F2F5, true);
         context.drawText(textRenderer, "1.21.4  •  FABRIC", panelX + 40, panelY + 33, 0xFF9299A4, false);
 
-        // Top category tabs.
-        int tabX = panelX + 190;
-        int tabY = panelY + 16;
-        int tabW = Math.min(92, (panelW - 230) / CATEGORIES.length);
-        for (String tab : CATEGORIES) {
-            boolean selected = tab.equals(category);
-            if (selected) rounded(context, tabX, tabY, tabW - 5, 31, 0xFF424A55, 6);
-            int textWidth = textRenderer.getWidth(tab);
-            context.drawText(textRenderer, tab, tabX + (tabW - 5 - textWidth) / 2, tabY + 11,
-                    selected ? 0xFFFFFFFF : 0xFFB4BBC5, selected);
-            tabX += tabW;
-        }
-
-        // Divider under the header.
-        context.fill(panelX + 16, panelY + 61, panelX + panelW - 16, panelY + 62, 0x553F4650);
+        // Clean header: no category bar and no utility icons in the upper-right corner.
+        context.fill(panelX + 16, panelY + 57, panelX + panelW - 16, panelY + 58, 0x553F4650);
 
         // Two-column module cards with a clipped-looking scroll area.
         String[] modules = currentModules();
@@ -126,8 +113,22 @@ public final class DrixScreen extends Screen {
             rounded(context, trackX - 1, thumbY, 5, thumbH, 0xFF87919D, 3);
         }
 
-        context.drawText(textRenderer, "SCROLL TO VIEW MORE", panelX + 19, panelY + panelH - 19,
-                0xFF777F8B, false);
+        // Bottom category dock, moved from the top into the highlighted lower area.
+        int dockW = Math.min(360, panelW - 44);
+        int dockH = 34;
+        int dockX = panelX + (panelW - dockW) / 2;
+        int dockY = panelY + panelH - 45;
+        rounded(context, dockX, dockY, dockW, dockH, 0xF0242932, 8);
+        int itemW = dockW / CATEGORIES.length;
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            String tab = CATEGORIES[i];
+            int itemX = dockX + i * itemW;
+            boolean selected = tab.equals(category);
+            if (selected) rounded(context, itemX + 3, dockY + 3, itemW - 6, dockH - 6, 0xFF7651E8, 6);
+            int textWidth = textRenderer.getWidth(tab);
+            context.drawText(textRenderer, tab, itemX + (itemW - textWidth) / 2, dockY + 13,
+                    selected ? 0xFFFFFFFF : 0xFF9299A4, selected);
+        }
         super.render(context, mouseX, mouseY, delta);
     }
 
@@ -142,17 +143,16 @@ public final class DrixScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
 
-        int tabX = panelX + 190;
-        int tabY = panelY + 16;
-        int tabW = Math.min(92, (panelW - 230) / CATEGORIES.length);
-        for (String tab : CATEGORIES) {
-            if (mouseX >= tabX && mouseX <= tabX + tabW - 5 &&
-                    mouseY >= tabY && mouseY <= tabY + 31) {
-                category = tab;
-                scroll = 0;
-                return true;
-            }
-            tabX += tabW;
+        int dockW = Math.min(360, panelW - 44);
+        int dockH = 34;
+        int dockX = panelX + (panelW - dockW) / 2;
+        int dockY = panelY + panelH - 45;
+        int itemW = dockW / CATEGORIES.length;
+        if (mouseY >= dockY && mouseY <= dockY + dockH && mouseX >= dockX && mouseX <= dockX + dockW) {
+            int index = Math.min(CATEGORIES.length - 1, Math.max(0, (int)(mouseX - dockX) / itemW));
+            category = CATEGORIES[index];
+            scroll = 0;
+            return true;
         }
 
         String[] modules = currentModules();
