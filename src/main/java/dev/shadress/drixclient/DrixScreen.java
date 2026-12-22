@@ -129,7 +129,7 @@ public final class DrixScreen extends Screen {
             context.drawText(textRenderer, tab, itemX + (itemW - textWidth) / 2, dockY + 13,
                     selected ? 0xFFFFFFFF : 0xFF9299A4, selected);
         }
-        super.render(context, mouseX, mouseY, delta);
+        // Do not call Screen.super.render(): it draws Minecraft's default blurred background over this custom UI.
     }
 
     private void rounded(DrawContext context, int x, int y, int width, int height, int color, int radius) {
