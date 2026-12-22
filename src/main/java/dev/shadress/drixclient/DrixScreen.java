@@ -2,63 +2,189 @@ package dev.shadress.drixclient;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class DrixScreen extends Screen {
-    private final Map<String, Boolean> states = new LinkedHashMap<>();
-    private String category = "Render";
+    private static final Map<String, Boolean> STATES = new LinkedHashMap<>();
     private static final String[][] MODULES = {
-            {"Render", "FullBright", "ViewModel", "Swing Animations", "Particles", "Jump Circles", "Trails", "China Hat", "World Time", "Zoom", "No Hurt Cam", "No Fluid"},
+            {"Render", "FullBright", "ViewModel", "Swing Animations", "Particles", "Jump Circles", "Trails", "China Hat", "World Time", "Zoom", "No Hurt Cam", "Predictions", "No Fluid"},
             {"HUD", "ArmorHUD", "PotionHUD", "Keystrokes", "TargetHUD", "Totem Tracker", "Item Pickup Logger"},
             {"Combat", "Sprint", "Shift Tap", "Item Swap", "Elytra Swap"},
             {"Misc", "FT Helper", "RW Helper", "RW Joiner", "Auto Duel", "Item Scroller", "Auto Eat", "Auto Reissue", "Auto Invest", "Tape Mouse"},
             {"System", "Streamer Mode", "NameProtect", "Auto Reconnect", "Auto Respawn", "Auto Leave"}
     };
+    private static final String[] CATEGORIES = {"Render", "HUD", "Combat", "Misc", "System"};
+
+    private String category = "Render";
+    private int scroll = 0;
+    private int panelX, panelY, panelW, panelH;
 
     public DrixScreen() {
         super(Text.literal("DrixClient"));
-        for (String[] group : MODULES) for (int i = 1; i < group.length; i++) states.put(group[i], false);
+        for (String[] group : MODULES) {
+            for (int i = 1; i < group.length; i++) STATES.putIfAbsent(group[i], false);
+        }
     }
 
-    @Override
-    protected void init() {
-        clearChildren();
-        String[] cats = {"Render", "HUD", "Combat", "Misc", "System"};
-        int y = this.height / 2 - 100;
-        for (int i = 0; i < cats.length; i++) {
-            final String name = cats[i];
-            addDrawableChild(ButtonWidget.builder(Text.literal(name), b -> { category = name; init(); })
-                    .dimensions(this.width / 2 - 190, y + i * 38, 105, 30).build());
-        }
-        int x = this.width / 2 - 65;
-        int row = 0;
+    private String[] currentModules() {
         for (String[] group : MODULES) if (group[0].equals(category)) {
-            for (int i = 1; i < group.length; i++) {
-                String module = group[i];
-                addDrawableChild(ButtonWidget.builder(Text.literal(module + (states.get(module) ? "  [ON]" : "  [OFF]")),
-                        b -> { states.put(module, !states.get(module)); init(); })
-                        .dimensions(x, this.height / 2 - 105 + row * 34, 190, 28).build());
-                row++;
-            }
+            String[] result = new String[group.length - 1];
+            System.arraycopy(group, 1, result, 0, result.length);
+            return result;
         }
-        addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> close())
-                .dimensions(this.width / 2 + 135, this.height / 2 + 115, 75, 26).build());
+        return new String[0];
     }
+
+    private int contentTop() { return panelY + 86; }
+    private int cardHeight() { return 43; }
+    private int cardGap() { return 9; }
+    private int rowHeight() { return cardHeight() + cardGap(); }
+    private int columnsGap() { return 14; }
+    private int cardWidth() { return (panelW - 48 - columnsGap()) / 2; }
+    private int visibleRows() { return Math.max(1, (panelH - 112) / rowHeight()); }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
-        int left = this.width / 2 - 205, top = this.height / 2 - 135;
-        context.fill(left, top, left + 425, top + 285, 0xE812141B);
-        context.fill(left, top, left + 425, top + 2, 0xFF7777FF);
-        context.drawText(textRenderer, "DRIX CLIENT", left + 18, top + 14, 0xFFFFFFFF, true);
-        context.drawText(textRenderer, "1.21.4  |  Right Shift", left + 18, top + 29, 0xFF9A9AA8, false);
-        context.drawText(textRenderer, category, left + 145, top + 14, 0xFFB8B8FF, true);
+
+        panelW = Math.min(760, this.width - 36);
+        panelH = Math.min(410, this.height - 36);
+        panelX = (this.width - panelW) / 2;
+        panelY = (this.height - panelH) / 2;
+
+        // Main translucent rounded panel.
+        rounded(context, panelX, panelY, panelW, panelH, 0xE51B1F25, 8);
+        rounded(context, panelX + 1, panelY + 1, panelW - 2, 2, 0xFF414751, 1);
+
+        // Header status dot and title.
+        rounded(context, panelX + 18, panelY + 19, 12, 12, 0xFFFF8B72, 6);
+        context.drawText(textRenderer, "DRIX CLIENT", panelX + 40, panelY + 19, 0xFFF1F2F5, true);
+        context.drawText(textRenderer, "1.21.4  •  FABRIC", panelX + 40, panelY + 33, 0xFF9299A4, false);
+
+        // Top category tabs.
+        int tabX = panelX + 190;
+        int tabY = panelY + 16;
+        int tabW = Math.min(92, (panelW - 230) / CATEGORIES.length);
+        for (String tab : CATEGORIES) {
+            boolean selected = tab.equals(category);
+            if (selected) rounded(context, tabX, tabY, tabW - 5, 31, 0xFF424A55, 6);
+            int textWidth = textRenderer.getWidth(tab);
+            context.drawText(textRenderer, tab, tabX + (tabW - 5 - textWidth) / 2, tabY + 11,
+                    selected ? 0xFFFFFFFF : 0xFFB4BBC5, selected);
+            tabX += tabW;
+        }
+
+        // Divider under the header.
+        context.fill(panelX + 16, panelY + 61, panelX + panelW - 16, panelY + 62, 0x553F4650);
+
+        // Two-column module cards with a clipped-looking scroll area.
+        String[] modules = currentModules();
+        int rows = (modules.length + 1) / 2;
+        int maxScroll = Math.max(0, rows - visibleRows());
+        scroll = Math.max(0, Math.min(scroll, maxScroll));
+
+        int cardW = cardWidth();
+        int leftX = panelX + 18;
+        int rightX = leftX + cardW + columnsGap();
+        int top = contentTop();
+
+        for (int i = 0; i < modules.length; i++) {
+            int row = i / 2;
+            if (row < scroll || row >= scroll + visibleRows()) continue;
+            int col = i % 2;
+            int x = col == 0 ? leftX : rightX;
+            int y = top + (row - scroll) * rowHeight();
+            String name = modules[i];
+            boolean enabled = STATES.getOrDefault(name, false);
+
+            rounded(context, x, y, cardW, cardHeight(), 0xC832373F, 7);
+            context.drawText(textRenderer, name, x + 15, y + 16, 0xFFE7EAF0, false);
+
+            int toggleW = 42, toggleH = 22;
+            int toggleX = x + cardW - toggleW - 12;
+            int toggleY = y + 10;
+            rounded(context, toggleX, toggleY, toggleW, toggleH,
+                    enabled ? 0xFF438FE8 : 0xFF555D67, 11);
+            int knobX = enabled ? toggleX + 23 : toggleX + 3;
+            rounded(context, knobX, toggleY + 3, 16, 16, 0xFFF4F6F9, 8);
+        }
+
+        // Scrollbar.
+        if (rows > visibleRows()) {
+            int trackX = panelX + panelW - 10;
+            int trackY = top;
+            int trackH = visibleRows() * rowHeight() - cardGap();
+            context.fill(trackX, trackY, trackX + 3, trackY + trackH, 0x553D4650);
+            int thumbH = Math.max(24, trackH * visibleRows() / rows);
+            int thumbY = trackY + (trackH - thumbH) * scroll / maxScroll;
+            rounded(context, trackX - 1, thumbY, 5, thumbH, 0xFF87919D, 3);
+        }
+
+        context.drawText(textRenderer, "SCROLL TO VIEW MORE", panelX + 19, panelY + panelH - 19,
+                0xFF777F8B, false);
         super.render(context, mouseX, mouseY, delta);
     }
 
-    @Override public boolean shouldPause() { return false; }
+    private void rounded(DrawContext context, int x, int y, int width, int height, int color, int radius) {
+        if (width <= 0 || height <= 0) return;
+        int r = Math.min(radius, Math.min(width / 2, height / 2));
+        context.fill(x + r, y, x + width - r, y + height, color);
+        context.fill(x, y + r, x + width, y + height - r, color);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+
+        int tabX = panelX + 190;
+        int tabY = panelY + 16;
+        int tabW = Math.min(92, (panelW - 230) / CATEGORIES.length);
+        for (String tab : CATEGORIES) {
+            if (mouseX >= tabX && mouseX <= tabX + tabW - 5 &&
+                    mouseY >= tabY && mouseY <= tabY + 31) {
+                category = tab;
+                scroll = 0;
+                return true;
+            }
+            tabX += tabW;
+        }
+
+        String[] modules = currentModules();
+        int cardW = cardWidth();
+        int leftX = panelX + 18;
+        int rightX = leftX + cardW + columnsGap();
+        int top = contentTop();
+        for (int i = 0; i < modules.length; i++) {
+            int row = i / 2;
+            if (row < scroll || row >= scroll + visibleRows()) continue;
+            int x = (i % 2 == 0) ? leftX : rightX;
+            int y = top + (row - scroll) * rowHeight();
+            if (mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + cardHeight()) {
+                String name = modules[i];
+                STATES.put(name, !STATES.getOrDefault(name, false));
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (mouseX >= panelX && mouseX <= panelX + panelW &&
+                mouseY >= contentTop() && mouseY <= panelY + panelH - 12) {
+            int rows = (currentModules().length + 1) / 2;
+            int maxScroll = Math.max(0, rows - visibleRows());
+            scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(verticalAmount)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
 }
