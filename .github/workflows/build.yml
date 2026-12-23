@@ -2,7 +2,7 @@ name: Build DrixClient
 
 on:
   push:
-    branches: [main]
+    branches: [main, enhanced-ui]
   workflow_dispatch:
 
 permissions:
