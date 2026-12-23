@@ -53,19 +53,19 @@ public final class DrixScreen extends Screen {
         // Keep the game world sharp: only dim it, do not invoke Minecraft's blur background.
         context.fill(0, 0, this.width, this.height, 0x66000000);
 
-        panelW = Math.min(760, this.width - 36);
-        panelH = Math.min(410, this.height - 36);
+        panelW = Math.max(280, Math.min(760, this.width - 36));
+        panelH = Math.max(220, Math.min(410, this.height - 36));
         panelX = (this.width - panelW) / 2;
         panelY = (this.height - panelH) / 2;
 
         // Main translucent rounded panel.
         rounded(context, panelX, panelY, panelW, panelH, 0xE51B1F25, 8);
-        rounded(context, panelX + 1, panelY + 1, panelW - 2, 2, 0xFF414751, 1);
+        rounded(context, panelX + 1, panelY + 1, panelW - 2, 2, 0xFF5A4934, 1);
 
         // Header status dot and title.
-        rounded(context, panelX + 18, panelY + 19, 12, 12, 0xFFFF8B72, 6);
+        rounded(context, panelX + 18, panelY + 19, 12, 12, 0xFFFFB84D, 6);
         context.drawText(textRenderer, "DRIX CLIENT", panelX + 40, panelY + 19, 0xFFF1F2F5, true);
-        context.drawText(textRenderer, "1.21.4  •  FABRIC", panelX + 40, panelY + 33, 0xFF9299A4, false);
+        context.drawText(textRenderer, "1.21.4  •  FABRIC", panelX + 40, panelY + 33, 0xFFAAA39A, false);
 
         // Clean header: no category bar and no utility icons in the upper-right corner.
         context.fill(panelX + 16, panelY + 57, panelX + panelW - 16, panelY + 58, 0x553F4650);
@@ -90,14 +90,17 @@ public final class DrixScreen extends Screen {
             String name = modules[i];
             boolean enabled = STATES.getOrDefault(name, false);
 
-            rounded(context, x, y, cardW, cardHeight(), 0xC832373F, 7);
-            context.drawText(textRenderer, name, x + 15, y + 16, 0xFFE7EAF0, false);
+            boolean hovered = mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + cardHeight();
+            rounded(context, x, y, cardW, cardHeight(),
+                    hovered ? 0xFF363B43 : 0xD52B3038, 7);
+            if (hovered) context.fill(x + 1, y + 7, x + 3, y + cardHeight() - 7, 0xFFFFB84D);
+            context.drawText(textRenderer, name, x + 15, y + 16, 0xFFF0EAE1, false);
 
             int toggleW = 48, toggleH = 25;
             int toggleX = x + cardW - toggleW - 12;
             int toggleY = y + 10;
             rounded(context, toggleX, toggleY, toggleW, toggleH,
-                    enabled ? 0xFF8BC7FF : 0xFF777D86, 13);
+                    enabled ? 0xFFFFB84D : 0xFF666D77, 13);
             int knobX = enabled ? toggleX + 25 : toggleX + 3;
             rounded(context, knobX, toggleY + 3, 19, 19, enabled ? 0xFFFFFFFF : 0xFFE8EAF0, 10);
         }
@@ -110,7 +113,7 @@ public final class DrixScreen extends Screen {
             context.fill(trackX, trackY, trackX + 3, trackY + trackH, 0x553D4650);
             int thumbH = Math.max(24, trackH * visibleRows() / rows);
             int thumbY = trackY + (trackH - thumbH) * scroll / maxScroll;
-            rounded(context, trackX - 1, thumbY, 5, thumbH, 0xFF87919D, 3);
+            rounded(context, trackX - 1, thumbY, 5, thumbH, 0xFFD6A45E, 3);
         }
 
         // Bottom category dock, moved from the top into the highlighted lower area.
@@ -124,10 +127,10 @@ public final class DrixScreen extends Screen {
             String tab = CATEGORIES[i];
             int itemX = dockX + i * itemW;
             boolean selected = tab.equals(category);
-            if (selected) rounded(context, itemX + 3, dockY + 3, itemW - 6, dockH - 6, 0xFF7651E8, 6);
+            if (selected) rounded(context, itemX + 3, dockY + 3, itemW - 6, dockH - 6, 0xFFB8792D, 6);
             int textWidth = textRenderer.getWidth(tab);
             context.drawText(textRenderer, tab, itemX + (itemW - textWidth) / 2, dockY + 13,
-                    selected ? 0xFFFFFFFF : 0xFF9299A4, selected);
+                    selected ? 0xFFFFFFFF : 0xFFAAA39A, selected);
         }
         // Do not call Screen.super.render(): it draws Minecraft's default blurred background over this custom UI.
     }
