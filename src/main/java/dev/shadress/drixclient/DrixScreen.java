@@ -11,7 +11,7 @@ public final class DrixScreen extends Screen {
     private static final Map<String, Boolean> STATES = new LinkedHashMap<>();
     private static final String[][] MODULES = {
             {"Render", "FullBright", "ViewModel", "Swing Animations", "Particles", "Jump Circles", "Trails", "China Hat", "World Time", "Zoom", "No Hurt Cam", "Predictions", "No Fluid"},
-            {"HUD", "ArmorHUD", "PotionHUD", "Keystrokes", "TargetHUD", "Totem Tracker", "Item Pickup Logger"},
+            {"HUD", "FPS", "Coordinates", "Direction", "ArmorHUD", "Keystrokes", "PotionHUD", "TargetHUD", "Totem Tracker", "Item Pickup Logger"},
             {"Combat", "Sprint", "Shift Tap", "Item Swap", "Elytra Swap"},
             {"Misc", "FT Helper", "RW Helper", "RW Joiner", "Auto Duel", "Item Scroller", "Auto Eat", "Auto Reissue", "Auto Invest", "Tape Mouse"},
             {"System", "Streamer Mode", "NameProtect", "Auto Reconnect", "Auto Respawn", "Auto Leave"}
